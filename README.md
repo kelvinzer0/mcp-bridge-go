@@ -61,6 +61,14 @@ HOST=127.0.0.1
 PORT=8080
 ```
 
+By default the bridge binds strictly to loopback (`127.0.0.1`) for safety. To bind to all interfaces (`0.0.0.0`), set `ALLOW_GLOBAL_BIND=true` in the env file (or pass `-allow-global-bind` on the command line):
+
+```ini
+HOST=0.0.0.0
+PORT=8080
+ALLOW_GLOBAL_BIND=true
+```
+
 Restart the service after editing:
 
 ```bash

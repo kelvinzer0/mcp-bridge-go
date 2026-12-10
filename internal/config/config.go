@@ -31,12 +31,15 @@ func LoadWithArgs(args []string) (*Config, error) {
 	host := fs.String("host", defaultHost, "Host address to bind to (strictly defaults to 127.0.0.1)")
 	port := fs.String("port", defaultPort, "Port to listen on")
 
+	defaultAllowGlobalBind := os.Getenv("ALLOW_GLOBAL_BIND") == "true"
+	allowGlobalBind := fs.Bool("allow-global-bind", defaultAllowGlobalBind, "Allow binding to 0.0.0.0 (permissive). Defaults to strict loopback")
+
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
 
-	if *host == "0.0.0.0" {
-		return nil, fmt.Errorf("insecure binding error: binding to 0.0.0.0 is prohibited. Specify a loopback address (e.g. 127.0.0.1) or an explicit private network IP")
+	if *host == "0.0.0.0" && !*allowGlobalBind {
+		return nil, fmt.Errorf("insecure binding error: binding to 0.0.0.0 is prohibited unless -allow-global-bind is set. Specify a loopback address (e.g. 127.0.0.1) or an explicit private network IP")
 	}
 
 	return &Config{

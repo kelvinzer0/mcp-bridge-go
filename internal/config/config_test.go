@@ -25,22 +25,52 @@ func TestConfigDefault(t *testing.T) {
 	}
 }
 
-func TestConfigProhibitsGlobalBindingViaEnv(t *testing.T) {
+func TestConfigProhibitsGlobalBindingByDefault(t *testing.T) {
 	_ = os.Setenv("HOST", "0.0.0.0")
+	_ = os.Unsetenv("ALLOW_GLOBAL_BIND")
 	defer os.Unsetenv("HOST")
+	defer os.Unsetenv("ALLOW_GLOBAL_BIND")
 
+	// Via env
 	_, err := LoadWithArgs([]string{})
 	if err == nil {
-		t.Fatal("expected error when binding to 0.0.0.0 via env, got nil")
+		t.Fatal("expected error when binding to 0.0.0.0 via env without opt-in, got nil")
+	}
+
+	// Via flag
+	_, err = LoadWithArgs([]string{"-host", "0.0.0.0"})
+	if err == nil {
+		t.Fatal("expected error when binding to 0.0.0.0 via flag without opt-in, got nil")
 	}
 }
 
-func TestConfigProhibitsGlobalBindingViaFlag(t *testing.T) {
+func TestConfigAllowsGlobalBindingViaFlag(t *testing.T) {
 	_ = os.Unsetenv("HOST")
+	_ = os.Unsetenv("ALLOW_GLOBAL_BIND")
+	defer os.Unsetenv("HOST")
+	defer os.Unsetenv("ALLOW_GLOBAL_BIND")
 
-	_, err := LoadWithArgs([]string{"-host", "0.0.0.0"})
-	if err == nil {
-		t.Fatal("expected error when binding to 0.0.0.0 via flag, got nil")
+	cfg, err := LoadWithArgs([]string{"-host", "0.0.0.0", "-allow-global-bind"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Host != "0.0.0.0" {
+		t.Errorf("expected host 0.0.0.0, got %s", cfg.Host)
+	}
+}
+
+func TestConfigAllowsGlobalBindingViaEnv(t *testing.T) {
+	_ = os.Setenv("HOST", "0.0.0.0")
+	_ = os.Setenv("ALLOW_GLOBAL_BIND", "true")
+	defer os.Unsetenv("HOST")
+	defer os.Unsetenv("ALLOW_GLOBAL_BIND")
+
+	cfg, err := LoadWithArgs([]string{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Host != "0.0.0.0" {
+		t.Errorf("expected host 0.0.0.0, got %s", cfg.Host)
 	}
 }
 
